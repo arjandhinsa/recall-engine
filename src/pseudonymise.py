@@ -16,7 +16,7 @@ import pandas as pd
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
-RAW = ROOT / "data_raw"
+RAW = ROOT / "data_raw/new_data"
 WORKING = ROOT / "data_working"
 
 # id_col: the patient reference in THIS table (normalised to patient_key)
@@ -33,12 +33,12 @@ TABLES = {
         "postcode_col": "PostCode",
     },
     "AppointmentExport.xlsx": {
-        "id_col": "PatntRefceNo",          # note: different spelling from the rest
+        "id_col": "Pat_RefNo",          # note: different spelling from the rest
         "drop": ["FirstName", "MiddleName", "LastName"],
         "dob_col": None,
         "postcode_col": None,
     },
-    "Order Report.xlsx": {
+    "OrderReport.xlsx": {
         "id_col": "Pat_RefNo",
         "drop": ["DOB"],                    # DOB kept only in PatientExport (master)
         "dob_col": None,                    # drop, don't derive (redundant here)
@@ -46,7 +46,7 @@ TABLES = {
     },
     "PatientRX.xlsx": {
         "id_col": "Pat_RefNo",
-        "drop": ["FirstName", "LastName"],
+        "drop": ["FirstName", "MiddleName", "LastName"],
         "dob_col": None,
         "postcode_col": None,
     },

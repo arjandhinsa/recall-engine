@@ -10,7 +10,7 @@ def load_tables(working_dir: Path) -> tuple:
     pat = pd.read_csv(working_dir / "PatientExport.csv")
     app = pd.read_csv(working_dir / "AppointmentExport.csv")
     rx  = pd.read_csv(working_dir / "PatientRX.csv" , low_memory=False)
-    orders = pd.read_csv(working_dir / "Order_Report.csv")
+    orders = pd.read_csv(working_dir / "OrderReport.csv")
 
 
     app["AppointDate"]  = pd.to_datetime(app["AppointDate"], errors="coerce")
