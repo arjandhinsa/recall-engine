@@ -71,6 +71,14 @@ def main():
     ranked["recall_due"] = ranked["recall_due"].dt.date
     ranked.index.name = "patient_key"
 
+
+    # 6. write: timestamped history + the file the API serves
+    stamp = pd.Timestamp.today().strftime("%Y-%m-%d")
+    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+    ranked.to_csv(OUTPUTS_DIR / f"recall_list_{stamp}.csv")
+    ranked.to_csv(OUTPUTS_DIR / "recall_list.csv")
+    
+
     print(f"  scored:              {funnel['scored']}")
     print(f"  recall due:          {funnel['due']}")
     print(f"  ...and not booked:   {funnel['due_and_not_booked']}")
