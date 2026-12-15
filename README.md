@@ -131,11 +131,23 @@ Top-20% outreach on the held-out test period, all strategies valued with per-pat
  
 Priority ranking deliberately trades away low-value churners (62 caught versus 77) for high-value ones, recovering **22% more revenue on the identical outreach budget**. In incremental terms, over random outreach, churn-ranking adds £1,034 per cycle and priority-ranking adds £1,611, a 56% improvement from the value layer alone.
  
-*All figures are revenue, not margin (no cost-of-goods data was available); margin would reduce the absolute £. The 20% intervention rate is an assumption, currently being replaced by a measured one (see below).*
+*All figures are revenue, not margin (no cost-of-goods data was available); margin would reduce the absolute £. The 20% intervention rate is an assumption, to be replaced by a measured one from the trial below.*
  
 ### Measuring the intervention effect
  
-The 62 top-priority patients from a live scoring run were pair-matched on priority score and randomly split into 31 called and 31 not called, with the allocation frozen and the outcome pre-registered (booked an appointment within six weeks) before any contact was made. The difference in booking rates between the two groups will replace the assumed 20% success rate with a measured one.
+The top 100 patients on a live recall list are pair-matched on priority score and randomly split into 50 called and 50 not called, with the allocation frozen and the outcome pre-registered (booked an appointment within six weeks) before any contact is made. The difference in booking rates between the two groups will replace the assumed 20% success rate with a measured one.
+
+**Status: calls scheduled for January 2027.** Before any patient was contacted, the first call list was checked against the practice system and found to include patients who were not yet due for recall, because the ranking covered every scored patient. A churn score alone does not make someone callable, so an eligibility step was added and the trial runs on a list built with it.
+
+### Who is callable
+
+Scoring and calling are separate questions. Before ranking, `src/eligibility.py` keeps only patients who are:
+
+- **due**: the recall date has passed, on the later of the practice system's projected recall date and last visit + recall interval
+- **not already booked in** for a future appointment
+- **not more than two years overdue**, past which a call is unlikely to land
+
+Every batch run prints how many patients survive each rule, and the call sheet shows each patient's recall date and days overdue. Drift monitoring still runs on everyone scored, not just the eligible.
  
 ---
  
@@ -154,7 +166,7 @@ Real and synthetic runs are separated by a `DATA_DIR` environment variable, whic
  
 ## Monitoring
  
-Every batch run compares the current scoring cohort against the training feature distribution saved alongside the model, using Evidently. It writes an HTML report and a machine-readable status file exposing per-feature drift, prediction drift, and an overall flag. A scheduled workflow reads the live `/monitoring` endpoint weekly and opens a GitHub issue if drift breaches threshold.
+Every batch run compares the current scoring cohort against the training feature distribution saved alongside the model, using Evidently. It writes an HTML report and a machine-readable status file exposing per-feature drift, prediction drift, and an overall flag. A scheduled workflow (`drift-check.yml`) is written to read the live `/monitoring` endpoint weekly and open a GitHub issue on a breach; it is currently disabled after its scheduled runs failed, and is a known open item.
  
 Retraining is not automatic, deliberately. Some of the measured drift is structural rather than real: the training cohort is anchored at the second-to-last visit and the scoring cohort at the last visit, so visit counts and tenure differ by construction. The useful signal is the trend across runs, not any single value, which is a judgement a human should make. Retraining on real practice data runs locally; it never leaves the practice.
  
@@ -181,7 +193,7 @@ Python · pandas · scikit-learn · XGBoost · FastAPI · Docker · AWS (EC2, EC
 recall-engine/
 ├── .github/workflows/
 │   ├── ci.yml                 # test, build, push to ECR, redeploy, verify
-│   └── drift-check.yml        # weekly drift check, opens an issue on breach
+│   └── drift-check.yml        # weekly drift check (currently disabled)
 ├── docs/
 │   └── design.md              # priority score design (churn × value)
 ├── notebooks/
@@ -196,12 +208,15 @@ recall-engine/
 │   ├── features.py            # leakage-safe features up to the index visit
 │   ├── value.py               # shrinkage-smoothed dispense value, tiers
 │   ├── priority.py            # ranked expected-revenue recall list
-│   ├── cohort.py              # live scoring cohort (anchored at last visit)
+│   ├── eligibility.py         # who is callable: due, not booked, not too long gone
 │   ├── model.py               # temporal split, XGBoost, shared feature prep
 │   ├── monitoring.py          # Evidently drift report and status
 │   ├── pipeline.py            # train end-to-end, save model and reference
-│   ├── batch_score.py         # score everyone, write the recall list
+│   ├── batch_score.py         # score everyone, write the recall list of callable patients
 │   └── api.py                 # FastAPI service
+├── scripts/
+│   ├── assign_experiment.py   # pair-match and randomise the trial (pre-registration)
+│   └── make_call_list.py      # re-identify the called group, on the practice's drive only
 ├── tests/                     # pure-function tests with hand-checked fixtures
 ├── Dockerfile
 ├── docker-compose.yml
