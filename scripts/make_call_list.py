@@ -46,6 +46,7 @@ calls["reached_yn"] = ""
 calls["booked_yn"] = ""
 calls["notes"] = ""
 cols = ["call_order", "Pat_RefNo", "Title", "FirstName", "LastName",
+        "recall_due", "days_overdue",
         "date_called", "reached_yn", "booked_yn", "notes", "patient_key"]
 calls[cols].to_csv(OUT, index=False)
 

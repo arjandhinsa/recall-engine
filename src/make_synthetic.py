@@ -120,7 +120,7 @@ def main():
     patients.to_csv(OUT_DIR / "PatientExport.csv", index=False)
     appointments.to_csv(OUT_DIR / "AppointmentExport.csv", index=False)
     prescriptions.to_csv(OUT_DIR / "PatientRX.csv", index=False)
-    orders.to_csv(OUT_DIR / "Order_Report.csv", index=False)
+    orders.to_csv(OUT_DIR / "OrderReport.csv", index=False)
 
     print(f"{len(patients)} patients, {len(appointments)} appointments, "
           f"{len(orders)} orders → {OUT_DIR}")

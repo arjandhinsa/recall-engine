@@ -24,6 +24,11 @@ if OUT.exists():
 
 # 1. Top 100 by priority, highest first
 ranked = pd.read_csv(RECALL_LIST)
+
+#stop the script with a clear message if the list ever has fewer than 100 patients
+if len(ranked) < TOP_N:
+    raise SystemExit(f"Only {len(ranked)} eligible patients, need {TOP_N}.")
+
 top = (ranked.sort_values("priority", ascending=False)
              .head(TOP_N)
              .reset_index(drop=True))
@@ -39,7 +44,8 @@ for pair_id, pair in top.groupby("pair_id"):
     top.loc[called_row, "arm"] = "call"
 
 # 4. Save the assignment
-cols = ["patient_key", "pair_id", "arm", "churn_prob", "value", "priority"]
+cols = ["patient_key", "pair_id", "arm", "churn_prob", "value", "priority",
+        "recall_due", "days_overdue"]
 top[cols].to_csv(OUT, index=False)
 
 # 5. Check

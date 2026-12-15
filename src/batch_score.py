@@ -1,17 +1,16 @@
 import os
-
 from pathlib import Path
 
 import pandas as pd
 from xgboost import XGBClassifier
 
-from src.dataset import load_tables, build_model_inputs
+from src.dataset import build_model_inputs, load_tables
+from src.eligibility import build_eligibility
 from src.features import build_features
 from src.model import prepare_features
+from src.monitoring import run_drift_check
 from src.priority import build_priority
 from src.value import PRIOR, K
-from src.monitoring import run_drift_check
-
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -61,17 +60,21 @@ def main():
     X = prepare_features(features)
     churn_probs = pd.Series(model.predict_proba(X)[:, 1], index=features.index)
 
-    # 4. value + priority
+    # 4. who is worth calling: due, not already booked in, not too long gone
+    eligibility, funnel = build_eligibility(cohort, rx, app, data_end)
+    keep = eligibility.index[eligibility["eligible"]]
+
+    # 5. value + priority, for eligible patients only
     values = (features["total_spend"] + K * PRIOR) / (features["visit_count"] + K)
-    ranked = build_priority(churn_probs, values)
+    ranked = build_priority(churn_probs.loc[keep], values.loc[keep])
+    ranked = ranked.join(eligibility[["recall_due", "days_overdue"]])
+    ranked["recall_due"] = ranked["recall_due"].dt.date
+    ranked.index.name = "patient_key"
 
-    # 5. write: timestamped history + the file the API serves
-    stamp = pd.Timestamp.today().strftime("%Y-%m-%d")
-    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
-    ranked.to_csv(OUTPUTS_DIR / f"recall_list_{stamp}.csv")
-    ranked.to_csv(OUTPUTS_DIR / "recall_list.csv")
-
-    print(f"Scored {len(ranked)} patients")
+    print(f"  scored:              {funnel['scored']}")
+    print(f"  recall due:          {funnel['due']}")
+    print(f"  ...and not booked:   {funnel['due_and_not_booked']}")
+    print(f"  ...and not too old:  {funnel['eligible']}  <- on the list")
     print(f"Top-20% expected recovery: £{ranked['priority'].head(int(len(ranked)*0.2)).sum() * 0.2:,.0f}")
 
     # 6. monitor: has the patient mix drifted from what the model learned?
